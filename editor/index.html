@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CAJON MIDI settings</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>CAJON MIDI <span>settings</span></h1>
+    <p id="status" role="status"><i class="led blue"></i><span></span></p>
+    <button id="connect" class="primary" hidden>Connect</button>
+    <div id="actions" hidden>
+      <button id="save" class="primary">Save to cajon</button>
+      <button id="load">Back to saved</button>
+      <button id="reset">Factory settings</button>
+      <button id="calibrate">Calibrate</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="intro">
+    <p id="intro-text"></p>
+    <label id="ports" hidden>Which one is the cajon?
+      <select></select>
+    </label>
+  </section>
+  <p id="warning" class="notice" hidden></p>
+  <section id="diagnostics" class="notice" hidden>
+    <p></p>
+    <button id="clear">Clear</button>
+  </section>
+
+  <div id="editor" hidden>
+    <div id="settings">
+      <div id="presets">
+        <div class="presets" data-list="playing"></div>
+        <div class="presets" data-list="midi"></div>
+      </div>
+      <details id="midi" class="card" open>
+        <summary>MIDI notes and channel</summary>
+        <div>
+          <div id="notes"></div>
+          <p class="hint">Note 60 is called C4 here; some programs call it C3. Many drum programs listen on channel 10.</p>
+        </div>
+      </details>
+      <section id="cards"></section>
+      <section id="files">
+        <p class="hint">Presets are kept in this browser only. A file takes them to another computer or phone.</p>
+        <button id="export">Export presets</button>
+        <button id="import">Import presets</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+        <p id="files-state" role="status"></p>
+      </section>
+    </div>
+    <aside>
+      <div class="row">
+        <h2>Hits</h2>
+        <button id="monitor">Show hits</button>
+      </div>
+      <p id="hits-hint">Turn this on and play: each hit appears here and on its instrument's strip.</p>
+      <div class="scroll" hidden>
+        <table>
+          <thead><tr><th>Instrument</th><th>Strength</th><th>Loudness</th></tr></thead>
+          <tbody id="hits"></tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<dialog id="calibration">
+  <h2>Calibrate the flaps and the pedal</h2>
+  <ol>
+    <li>Press Start, then wait for the <b class="blue">blue</b> light on the cajon.</li>
+    <li>Within 10 seconds, press each flap and the pedal fully, one after the other. Hold each for a second, then let go.
+      The <b class="amber">amber</b> light flashes once for each.</li>
+    <li>Then keep hands and feet off until the blue light goes off.</li>
+  </ol>
+  <p>This also saves the settings as they are now.</p>
+  <p id="calibration-state" role="status"></p>
+  <div class="buttons">
+    <button id="calibration-close">Cancel</button>
+    <button id="calibration-start" class="primary">Start</button>
+  </div>
+</dialog>
+<script type="module" src="editor.js"></script>
+</body>
+</html>
