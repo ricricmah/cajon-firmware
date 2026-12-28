@@ -558,8 +558,7 @@ $('connect').onclick = start;
 setStatus('Not connected');
 if (!navigator.requestMIDIAccess) {
   introText(/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-    ? 'An iPhone or iPad cannot change the cajon\'s settings from a web page. That needs the CAJON MIDI app, which is not out yet. '
-      + 'Until then, open this page in Chrome on a computer or an Android phone.'
+    ? 'Safari cannot change the cajon\'s settings. Install the app Web MIDI Browser from the App Store and open this address there.'
     : 'This browser cannot talk to MIDI devices. Open this page in Chrome or Edge on a computer, or in Chrome on an Android phone.');
 } else {
   introText('Plug the cajon into this device by USB, then press Connect and allow MIDI. You can keep playing while you change the settings.');
