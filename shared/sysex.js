@@ -32,7 +32,8 @@ export const PARAMS = [['P', PIEZO], ['H', HALL]]
     [0, 1, 2].map((n) => ({ id: first + n, name, channel: kind + n, min, max }))))
   .map((p) => (p.name === 'mut' && p.channel === 'H2' ? { ...p, max: 3 } : p)) // the sum of 1, the cajon, and 2, the Hats
   .concat({ id: 0x3e, name: 'channel', channel: 'MIDI', min: 1, max: 16 },
-    { id: 0x40, name: 'mtc', channel: 'H2', min: 1, max: 4095 }, { id: 0x41, name: 'mth', channel: 'H2', min: 1, max: 4095 })
+    { id: 0x40, name: 'mtc', channel: 'H2', min: 1, max: 4095 }, { id: 0x41, name: 'mth', channel: 'H2', min: 1, max: 4095 },
+    { id: 0x45, name: 'mtl', channel: 'P0', min: 0, max: 100 }, { id: 0x46, name: 'mtl', channel: 'P1', min: 0, max: 100 })
   .sort((a, b) => a.id - b.id);
 export const paramById = new Map(PARAMS.map((p) => [p.id, p]));
 export const paramId = (channel, name) => PARAMS.find((p) => p.channel === channel && p.name === name).id;

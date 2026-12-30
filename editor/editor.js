@@ -1,6 +1,7 @@
 // Tunes the cajon over USB while it is played (FSD §22.2).
 import { Link } from './link.js';
 import { apply, LISTS, matches, Presets, READY, take } from './presets.js';
+import { connectedPorts, isCajon } from '../shared/ports.js';
 import {
   CHANNELS, clamp, decodeExponent, encodeExponent, ID, message, paramById, paramId, paramMessage, PARAMS, parse,
   PROTOCOL_VERSION,
@@ -17,9 +18,9 @@ function el(tag, props = {}, ...children) {
 // Laid out as the instruments are around the player.
 const CARDS = [
   ['P1', 'Hat', 'left unit, CHC'], ['P2', 'Cajon', 'front'], ['P0', 'Hat', 'right unit, HC'],
-  ['H1', 'Castanet', 'left unit, CHC'], ['H2', 'Pedal', ''], ['H0', 'Castanet', 'right unit, HC'],
+  ['H1', 'Qastanet', 'left unit, CHC'], ['H2', 'Gastanet', 'the pedal'], ['H0', 'Qastanet', 'right unit, HC'],
 ];
-const NAME = Object.fromEntries(CARDS.map(([c, name, where]) => [c, name + (where && c !== 'P2' ? `, ${where.split(' ')[0]}` : '')]));
+const NAME = Object.fromEntries(CARDS.map(([c, name, where]) => [c, name + (/unit/.test(where) ? `, ${where.split(' ')[0]}` : '')]));
 
 const plain = { toWire: (v) => v, fromWire: (w) => w, step: 1 };
 const exponent = { toWire: (v) => encodeExponent(Math.min(5, Math.max(0, v))), fromWire: (w) => Math.round(decodeExponent(w) * 100) / 100, step: 0.05 };
@@ -29,6 +30,10 @@ const PIEZO_MAIN = {
   thr: { ...plain, log: true, label: 'Softest hit', hint: 'Lower catches softer taps, but also more vibration.' },
   max: { ...plain, log: true, label: 'Hardest hit', hint: 'From this strength up, a hit plays at full loudness.' },
   exp: curve,
+};
+const HAT_MAIN = {
+  ...PIEZO_MAIN,
+  mtl: { ...plain, label: 'Metal filter', unit: '%', hint: 'Keeps the Hat silent when only the jingles or the cabasa ring. Lower filters more, 0 is off. Raise it if hits with a nail or a stick go missing.' },
 };
 const PIEZO_FINE = {
   msk: { ...plain, label: 'Pause after a hit', unit: 'ms', hint: 'Nothing plays again for this long.' },
@@ -40,19 +45,19 @@ const PIEZO_FINE = {
   hpf: { ...plain, label: 'Rumble filter', unit: 'Hz', hint: 'Ignores vibration slower than this. 0 is off; otherwise 20 or more.' },
 };
 const HALL_MAIN = {
-  hit: { ...plain, log: true, label: 'Press starts at', hint: 'From this depth on, the press is timed: the faster it closes, the louder. Too slow plays nothing (castanet 0.2 s, pedal 0.4 s). Keep it well below "Plays at".' },
+  hit: { ...plain, log: true, label: 'Press starts at', hint: 'From this depth on, the press is timed: the faster it closes, the louder. Too slow plays nothing (Qastanet 0.2 s, Gastanet 0.4 s). Keep it well below "Plays at".' },
   peak: { ...plain, log: true, fine: true, label: 'Plays at', hint: 'The note sounds here, just before fully closed. Calibrate sets it. Lower plays earlier; a little too high and it stays silent.' },
   rel: { ...plain, log: true, label: 'Let go at', hint: 'The note stops when it comes back up to here. Never above "Press starts at".' },
   exp: { ...curve, hint: 'Below 1, slow presses sound louder. Above 1, they sound softer.' },
-  mut: { box: 1, label: 'Mute the Hat', hint: 'On: the Hat of the same unit stays silent while you close this castanet. Off: both sound.' },
+  mut: { box: 1, label: 'Mute the Hat', hint: 'On: the Hat of the same unit stays silent while you close this Qastanet. Off: both sound.' },
 };
 const upTo = { ...plain, log: true, label: 'Up to strength' };
-const PEDAL_MAIN = {
+const GASTANET_MAIN = {
   ...HALL_MAIN,
-  mut: { box: 1, label: 'Mute the cajon', hint: 'On: just after a pedal note the cajon front stays silent, unless you hit it harder than this:' },
-  mtc: { ...upTo, hint: 'The pedal alone shakes it by up to about 160. "Show hits" tells the strength.' },
-  hats: { param: 'mut', box: 2, label: 'Mute the Hats', hint: 'On: just after a pedal note both Hats stay silent, unless you hit them harder than this:' },
-  mth: { ...upTo, hint: 'The pedal alone shakes them by up to about 150.' },
+  mut: { box: 1, label: 'Mute the cajon', hint: 'On: just after a Gastanet note the cajon front stays silent, unless you hit it harder than this:' },
+  mtc: { ...upTo, hint: 'The Gastanet alone shakes it by up to about 160. "Show hits" tells the strength.' },
+  hats: { param: 'mut', box: 2, label: 'Mute the Hats', hint: 'On: just after a Gastanet note both Hats stay silent, unless you hit them harder than this:' },
+  mth: { ...upTo, hint: 'The Gastanet alone shakes them by up to about 150.' },
 };
 
 // The values a slider stops at, in the cajon's own numbers.
@@ -176,7 +181,7 @@ function build() {
     strip.setAttribute('aria-hidden', 'true');
     const card = el('section', { className: 'card' },
       el('h2', {}, el('span', {}, name, el('small', { textContent: where || 'foot' })), el('i', { className: 'led' })),
-      strip, ...rows(piezo ? PIEZO_MAIN : channel === 'H2' ? PEDAL_MAIN : HALL_MAIN));
+      strip, ...rows(channel === 'P2' ? PIEZO_MAIN : piezo ? HAT_MAIN : channel === 'H2' ? GASTANET_MAIN : HALL_MAIN));
     if (piezo) card.append(el('details', { open: wide }, el('summary', { textContent: 'Fine tuning' }), el('div', {}, ...rows(PIEZO_FINE))));
     card.dataset.channel = channel;
     $('cards').append(card);
@@ -449,7 +454,7 @@ $('calibration-start').onclick = () => {
     say(text);
   };
   // It blinks for 1.2 s, then answers nothing until it is done.
-  after(1300, () => say('Now: press each flap and the pedal fully, one second each.'));
+  after(1300, () => say('Now: press each Qastanet and the Gastanet fully, one second each.'));
   after(2000, () => {
     calibrationOver = () => {
       end('Done. Fewer than three amber flashes? Then one was missed: calibrate again.');
@@ -466,13 +471,6 @@ addEventListener('beforeunload', (e) => { if (changed && link) e.preventDefault(
 
 // --- Connecting -------------------------------------------------------------
 const introText = (text) => { $('intro-text').textContent = text; };
-// Not [...map.values()]: the app Web MIDI Browser (iPhone) brings its own Web MIDI, whose lists only know forEach.
-function portList(map) {
-  const list = [];
-  map.forEach((port) => list.push(port));
-  return list;
-}
-const isCajon = (port) => /cajon/i.test(port.name ?? '');
 
 function disconnect() {
   if (!link) return;
@@ -515,25 +513,24 @@ function readAll() {
 }
 
 function findCajon() {
-  const inputs = portList(access.inputs), outputs = portList(access.outputs);
+  const inputs = connectedPorts(access.inputs), outputs = connectedPorts(access.outputs);
   if (link) {
-    if (outputs.some((o) => o.id === output.id && o.state !== 'disconnected')) return;
+    if (outputs.some((o) => o.id === output.id)) return;
     disconnect();
   }
-  const there = (ports) => ports.filter((p) => p.state !== 'disconnected');
-  const out = there(outputs).find(isCajon), inp = there(inputs).find(isCajon);
+  const out = outputs.find(isCajon), inp = inputs.find(isCajon);
   if (out && inp) return connect(out, inp);
   setStatus('Not connected');
-  const list = there(outputs), select = $('ports').querySelector('select');
-  $('ports').hidden = list.length === 0;
-  introText(list.length
-    ? 'No MIDI device is called CAJON. Plug the cajon in, or choose it from the list.'
+  const select = $('ports').querySelector('select');
+  $('ports').hidden = outputs.length === 0;
+  introText(outputs.length
+    ? 'No MIDI device is called OrhaniQ. Plug the cajon in, or choose it from the list.'
     : 'Plug the cajon into this device with a USB cable that carries data. It connects by itself.');
   select.replaceChildren(el('option', { value: '', textContent: 'Choose a MIDI device' }),
-    ...list.map((o) => el('option', { value: o.id, textContent: o.name })));
+    ...outputs.map((o) => el('option', { value: o.id, textContent: o.name })));
   select.onchange = () => {
-    const chosen = list.find((o) => o.id === select.value);
-    const back = chosen && there(inputs).find((i) => i.name === chosen.name);
+    const chosen = outputs.find((o) => o.id === select.value);
+    const back = chosen && inputs.find((i) => i.name === chosen.name);
     if (back) connect(chosen, back);
     else if (chosen) introText(`${chosen.name} only receives, so it cannot be the cajon. Choose another one.`);
   };
@@ -553,6 +550,7 @@ async function start() {
   findCajon();
 }
 
+navigator.serviceWorker?.register('sw.js').catch(() => {}); // without it the page only needs internet each time
 build();
 $('connect').onclick = start;
 setStatus('Not connected');
