@@ -3,7 +3,7 @@
 export const PROTOCOL_VERSION = 1;
 export const ID = {
   requestAll: 0x50, save: 0x51, load: 0x52, resetDefaults: 0x53, calibrate: 0x55, deviceInfo: 0x56,
-  hitMonitor: 0x57, diagnostics: 0x59, clearDiagnostics: 0x5a, hitReport: 0x60,
+  hitMonitor: 0x57, diagnostics: 0x59, clearDiagnostics: 0x5a, hallLevels: 0x5b, hitReport: 0x60,
 };
 export const CHANNELS = ['H0', 'H1', 'H2', 'P0', 'P1', 'P2']; // as numbered in a hit report
 export const RESET_REASONS = ['power-on', 'software', 'watchdog', 'watchdog', 'crash', 'low voltage', 'other'];
@@ -60,6 +60,8 @@ export function parse(bytes) {
   if (id === ID.deviceInfo && d.length === 4) return { type: 'info', firmware: `${d[0]}.${d[1]}.${d[2]}`, protocol: d[3] };
   if (id === ID.hitReport && d.length === 4)
     return { type: 'hit', channel: CHANNELS[d[0]], peak: (d[1] << 7) | d[2], velocity: d[3] };
+  if (id === ID.hallLevels && d.length === 6) // how far H0, H1 and H2 are pressed
+    return { type: 'levels', levels: [0, 2, 4].map((i) => (d[i] << 7) | d[i + 1]) };
   if (id === ID.diagnostics && d.length === 4)
     return {
       type: 'diagnostics', reason: RESET_REASONS[d[0]] ?? 'other', abnormal: ABNORMAL.includes(d[0]),

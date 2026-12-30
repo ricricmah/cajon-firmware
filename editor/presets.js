@@ -1,7 +1,7 @@
 // Presets (FSD §22.2, FR-ED-12..15): named values, kept in this browser. No page needed: also tested in Node.
 import { clamp, paramById, PARAMS } from '../shared/sysex.js';
 
-const KEY = 'cajon-presets';
+const KEY = 'cajon-presets'; // the old name stays, here and in the file: another one would lose what players have saved
 const isMidi = (p) => p.name === 'note' || p.name === 'channel';
 const key = (p) => `${p.channel}.${p.name}`; // as in the file: "P0.thr", in the cajon's own numbers
 // Which parameters each list holds. `peak` is in none: the calibration sets it, for this unit alone.

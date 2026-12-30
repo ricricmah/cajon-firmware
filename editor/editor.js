@@ -77,6 +77,12 @@ const nearest = (list, v) => list.reduce((best, s, i) => (Math.abs(s - v) < Math
 // Where a strength lies on the strip, in %: where the two sliders under it would have it.
 const STRENGTHS = stops({ min: 1, max: 4095 }, { log: true });
 const place = (v) => (100 * nearest(STRENGTHS, v)) / (STRENGTHS.length - 1);
+// The same for how far a Qastanet or the Gastanet is pressed: evenly, and as long as its `peak` needs.
+const LENGTHS = [1000, 1500, 2000, 3000, 4095]; // in steps, or moving `peak` would not move its end of the coloured part
+const depth = (channel, v) => {
+  const peak = current(paramId(channel, 'peak'));
+  return Math.min(100, (100 * v) / (LENGTHS.find((l) => l > peak * 1.04) ?? 4095));
+};
 
 // --- State ------------------------------------------------------------------
 let link = null;             // to the cajon, null = not connected
@@ -168,6 +174,11 @@ function show(id) {
     const from = place(current(paramId(channel, 'thr'))), to = place(current(paramId(channel, 'max')));
     Object.assign(cards.get(channel).range.style, { left: `${from}%`, width: `${to - from}%` });
   }
+  if (channel[0] === 'H' && ['hit', 'rel', 'peak'].every((n) => current(paramId(channel, n)) !== undefined)) {
+    const [from, letGo, to] = ['hit', 'rel', 'peak'].map((n) => depth(channel, current(paramId(channel, n))));
+    Object.assign(cards.get(channel).range.style, { left: `${from}%`, width: `${Math.max(0, to - from)}%` });
+    cards.get(channel).letGo.style.left = `${letGo}%`;
+  }
 }
 
 function build() {
@@ -177,7 +188,9 @@ function build() {
     const rows = (specs) => Object.entries(specs).map(([n, spec]) => control(params.find((p) => p.name === (spec.param ?? n)), spec));
     const piezo = channel[0] === 'P';
     const range = el('span', { className: 'range' });
-    const strip = el('div', { className: 'strip', title: piezo ? 'Strength of the last hits' : 'Loudness of the last presses' }, range);
+    const strip = el('div', { className: 'strip', title: piezo ? 'Strength of the last hits' : 'How far it is pressed. Coloured: from "Press starts at" to "Plays at". Line: "Let go at"' }, range);
+    const letGo = el('b'), level = el('i', { className: 'level', hidden: true });
+    if (!piezo) strip.append(letGo, level);
     strip.setAttribute('aria-hidden', 'true');
     const card = el('section', { className: 'card' },
       el('h2', {}, el('span', {}, name, el('small', { textContent: where || 'foot' })), el('i', { className: 'led' })),
@@ -185,7 +198,7 @@ function build() {
     if (piezo) card.append(el('details', { open: wide }, el('summary', { textContent: 'Fine tuning' }), el('div', {}, ...rows(PIEZO_FINE))));
     card.dataset.channel = channel;
     $('cards').append(card);
-    cards.set(channel, { card, strip, range, timer: null });
+    cards.set(channel, { card, strip, range, letGo, level, timer: null });
   }
   const p = (channel, name) => paramById.get(paramId(channel, name));
   $('notes').append(...CARDS.map(([c]) => midiNumber(p(c, 'note'), NAME[c])), midiNumber(p('MIDI', 'channel'), 'MIDI channel'));
@@ -270,7 +283,7 @@ function showPresets() {
 }
 
 $('export').onclick = () => {
-  const link = el('a', { href: URL.createObjectURL(new Blob([presets.text()], { type: 'application/json' })), download: 'cajon-presets.json' });
+  const link = el('a', { href: URL.createObjectURL(new Blob([presets.text()], { type: 'application/json' })), download: 'orhaniq-presets.json' });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 };
@@ -298,17 +311,29 @@ function flash(channel) {
 }
 
 function hit({ channel, peak, velocity }) {
-  const { strip } = cards.get(channel);
-  const mark = el('i');
-  mark.style.left = `${channel[0] === 'P' ? place(peak) : (100 * velocity) / 127}%`;
-  strip.append(mark);
-  const marks = strip.querySelectorAll('i');
-  marks.forEach((m, i) => { m.style.opacity = 1 - (marks.length - 1 - i) / 12; });
-  if (marks.length > 12) marks[0].remove();
+  if (channel[0] === 'P') { // the others show how far they are pressed
+    const { strip } = cards.get(channel);
+    const mark = el('i');
+    mark.style.left = `${place(peak)}%`;
+    strip.append(mark);
+    const marks = strip.querySelectorAll('i');
+    marks.forEach((m, i) => { m.style.opacity = 1 - (marks.length - 1 - i) / 12; });
+    if (marks.length > 12) marks[0].remove();
+  }
   const rows = $('hits');
   rows.prepend(el('tr', {}, el('td', { textContent: NAME[channel] }), el('td', { textContent: peak }), el('td', { textContent: velocity })));
   if (rows.children.length > 200) rows.lastChild.remove();
 }
+
+// How far the Qastanets and the Gastanet are pressed. The cajon sends it for 5 s after each request.
+function showLevels(levels) {
+  levels.forEach((v, i) => {
+    const { level } = cards.get(`H${i}`);
+    level.hidden = false;
+    level.style.left = `${depth(`H${i}`, v)}%`;
+  });
+}
+const askLevels = () => { if (link && !document.hidden && !calibrating) link.command(message(ID.hallLevels)); };
 
 function setMonitor(on) {
   monitorOn = on;
@@ -379,6 +404,7 @@ function receive(bytes) {
   const m = parse(bytes);
   if (m?.type === 'param') receiveParam(m);
   if (m?.type === 'hit') hit(m);
+  if (m?.type === 'levels' && !$('editor').hidden) showLevels(m.levels);
   if (m?.type === 'info') {
     firmware = ` · firmware ${m.firmware}, protocol ${m.protocol}`;
     $('warning').hidden = m.protocol === PROTOCOL_VERSION;
@@ -484,6 +510,7 @@ function disconnect() {
   $('calibration').close();
   device.clear(); wanted.clear(); unanswered.clear();
   firmware = '';
+  for (const c of cards.values()) c.level.hidden = true;
   for (const id of ['editor', 'actions', 'warning', 'diagnostics']) $(id).hidden = true;
   $('intro').hidden = false;
 }
@@ -552,6 +579,7 @@ async function start() {
 
 navigator.serviceWorker?.register('sw.js').catch(() => {}); // without it the page only needs internet each time
 build();
+setInterval(askLevels, 1000);
 $('connect').onclick = start;
 setStatus('Not connected');
 if (!navigator.requestMIDIAccess) {
