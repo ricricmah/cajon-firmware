@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>OrhaniQ: first update</title>
+<link rel="stylesheet" href="updater.css">
+<link rel="icon" type="image/svg+xml" href="../shared/logo.svg">
+</head>
+<body>
+<main>
+<h1><i class="logo"></i>First update of your cajon</h1>
+<p>From the first firmware, "CAJON BLE MIDI", to OrhaniQ. You need a Mac with Chrome and about ten minutes.</p>
+<p><b>Afterwards the cajon plays by USB cable only.</b> The new firmware has no Bluetooth yet, and going back to the old one is only possible with a USB cable and
+  special software.</p>
+<ol>
+  <li id="download">
+    <h2>Save the file you were sent</h2>
+    <p>Put <b>orhaniq.bin</b> in the Mac's Downloads folder. Do this first: the cajon's own network has no internet.</p>
+  </li>
+  <li id="power">
+    <h2>Power the cajon from a phone charger</h2>
+    <p>Not from the Mac: this update starts over Bluetooth. Do not unplug it until the end.</p>
+  </li>
+  <li id="pair">
+    <h2>Connect it by Bluetooth</h2>
+    <p>On the Mac open the app <b>Audio MIDI Setup</b>. Choose <b>Window</b>, then <b>Show MIDI Studio</b>, and click the Bluetooth symbol at the top
+      right. Click <b>Connect</b> next to <b>CAJON BLE MIDI</b>.</p>
+  </li>
+  <li id="enter">
+    <h2>Start update mode</h2>
+    <p id="no-midi" hidden>This browser cannot do it. Open this page in Chrome on the Mac.</p>
+    <button id="connect">Find the cajon</button>
+    <button id="update-mode" disabled>Start update mode</button>
+    <p id="status" role="status"></p>
+  </li>
+  <li id="join">
+    <h2>Join the cajon's WiFi</h2>
+    <p>In the Mac's WiFi menu choose <b>CAJON-Updater</b>. It has no password. Stay in it even if the Mac says there is no internet.</p>
+  </li>
+  <li id="install">
+    <h2>Install</h2>
+    <p>Open the cajon's page, choose <b>orhaniq.bin</b> from Downloads and start the update. Wait for "OK - rebooting...", then go back to your
+      own WiFi.</p>
+    <a class="button" id="go" href="http://192.168.4.1/" target="_blank">Open the cajon's page</a>
+  </li>
+  <li id="after">
+    <h2>Set it up once</h2>
+    <p>Plug the cajon into the Mac by USB. Open the <a href="../editor/">settings page</a> in Chrome and press <b>Connect</b>. Press
+      <b>Factory settings</b>, then <b>Save to cajon</b>: the old settings do not suit the new firmware. Then press <b>Calibrate</b> and follow it.</p>
+  </li>
+  <li id="tune">
+    <h2>Play, tune and tell us</h2>
+    <p>Move the sliders on the settings page while you play. When you like a setting, press <b>Save to cajon</b>, then <b>Save as</b> to give it a name.
+      <b>Export presets</b> puts your settings in a file: send it to us with your remarks.</p>
+  </li>
+</ol>
+</main>
+<script type="module" src="first.js"></script>
+</body>
+</html>

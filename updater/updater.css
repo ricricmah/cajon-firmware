@@ -1,0 +1,29 @@
+:root {
+  --page: #e9edf1; --card: #fbfcfd; --line: #ccd4dc; --text: #1a232c; --muted: #55636f; --blue: #1f5fc4; --on-blue: #fff;
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--page);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #12171c; --card: #1c232a; --line: #35404a; --text: #e6ebf0; --muted: #9dabb7; --blue: #7eabff; --on-blue: #0d1a30; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { max-width: 34rem; margin: 0 auto; padding: 28px 20px 56px; }
+h1 { font-size: 1.5rem; margin: 0; display: flex; align-items: center; gap: .5em; }
+/* The logo is one colour and takes the text's, in light and dark. */
+.logo { flex: none; width: 48px; height: 48px; background: currentColor;
+  -webkit-mask: url(../shared/logo.svg) center / contain no-repeat; mask: url(../shared/logo.svg) center / contain no-repeat; }
+h2 { font-size: 1.1rem; margin: 0; }
+ol { padding: 0; margin: 24px 0 0; display: grid; gap: 14px; list-style: none; counter-reset: step; }
+li { counter-increment: step; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+h2::before { content: counter(step) ". "; color: var(--muted); }
+li p { margin: 8px 0 0; }
+button, .button, select { font: inherit; min-height: 44px; border-radius: 8px; margin-top: 12px; }
+button, .button { display: inline-flex; align-items: center; padding: 0 18px; border: 0; background: var(--blue); color: var(--on-blue);
+  font-weight: 600; text-decoration: none; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+select { max-width: 100%; padding: 0 10px; background: var(--card); color: inherit; border: 1px solid var(--line); }
+#ports { display: block; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+#status { color: var(--muted); }
+#status:empty { display: none; }
